@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>قراءتي - الصف الثالث الابتدائي</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --secondary: #ff9800;
+            --bg: #f4f8f4;
+            --card: #ffffff;
+            --text: #222222;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 18px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .container { padding: 16px; max-width: 600px; margin: auto; }
+        .lesson-card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-right: 6px solid var(--primary);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .lesson-card:active { transform: scale(0.98); }
+        .lesson-title { font-size: 20px; font-weight: bold; color: var(--primary); margin: 0 0 6px 0; }
+        .lesson-desc { font-size: 14px; color: #666; margin: 0; }
+        
+        /* شاشة القراءة */
+        #reader-view { display: none; }
+        .back-btn {
+            background: #e0e0e0;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .text-box {
+            background: white;
+            padding: 22px;
+            border-radius: 16px;
+            font-size: 24px;
+            line-height: 2;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            text-align: justify;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: none;
+            padding: 14px 22px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-play { background-color: var(--primary); }
+        .btn-stop { background-color: #d32f2f; }
+        .btn-size { background-color: var(--secondary); color: #000; }
+    </style>
+</head>
+<body>
+
+<header id="app-header">📖 قراءتي - الثالث الابتدائي</header>
+
+<div class="container">
+    <!-- قائمة الدروس -->
+    <div id="lessons-list"></div>
+
+    <!-- شاشة قراءة الدرس -->
+    <div id="reader-view">
+        <button class="back-btn" onclick="goBack()">🔙 العودة للدروس</button>
+        <h2 id="current-title" style="color: var(--primary);"></h2>
+        <div class="text-box" id="lesson-content"></div>
+        
+        <div class="controls">
+            <button class="btn btn-play" onclick="speakText()">🔊 استمع للدرس</button>
+            <button class="btn btn-stop" onclick="stopSpeech()">⏹️ إيقاف</button>
+            <button class="btn btn-size" onclick="toggleFontSize()">🔍 حجم الخط</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // بيانات الدروس (يمكنك تعديلها وإضافة دروس المنهج بسهولة)
+    const lessons = [
+        {
+            id: 1,
+            title: "الدرس الأول: مَن جَدَّ وَجَدَ",
+            desc: "قصة عن الاجتهاد والمثابرة في الدراسة",
+            text: "قَالَ الأَبُ لِابْنِهِ: يَا بُنَيَّ، مَنْ جَدَّ وَجَدَ، وَمَنْ زَرَعَ حَصَدَ. اِجْتَهِدْ فِي دُرُوسِكَ، وَحَافِظْ عَلَى وَقْتِكَ، لِتَكُونَ نَافِعاً لِنَفْسِكَ وَلِوَطَنِكَ."
+        },
+        {
+            id: 2,
+            title: "الدرس الثاني: الذَّهَابُ إِلَى الْمَدْرَسَةِ",
+            desc: "آداب الذهاب إلى المدرسة والنظام",
+            text: "اِسْتَيْقَظَ حَسَنٌ مُبَكِّراً، وَغَسَلَ وَجْهَهُ، وَتَنَاوَلَ فُطُورَهُ، ثُمَّ ارْتَدَى مَلَابِسَ الْمَدْرَسَةِ، وَودَّعَ وَالِدَيْهِ، وَذَهَبَ إِلَى مَدْرَسَتِهِ نَشِيطاً."
+        },
+        {
+            id: 3,
+            title: "الدرس الثالث: أَصْدِقَاءُ الْبِيئَةِ",
+            desc: "المحافظة على نظافة المدرسة والحديقة",
+            text: "نَحْنُ نُحِبُّ مَدْرَسَتَنَا، نُحَافِظُ عَلَى نَظَافَةِ صُفُوفِنَا وَسَاحَةِ الْمَدْرَسَةِ، وَلَا نَرْمِي الْأَوْرَاقَ عَلَى الْأَرْضِ، بَلْ نَضَعُهَا فِي سَلَّةِ الْمُهْمَلَاتِ."
+        }
+    ];
+
+    let currentFontSize = 24;
+    let currentText = "";
+
+    function renderLessons() {
+        const list = document.getElementById('lessons-list');
+        list.innerHTML = '';
+        lessons.forEach(lesson => {
+            const card = document.createElement('div');
+            card.className = 'lesson-card';
+            card.innerHTML = `<div class="lesson-title">${lesson.title}</div><p class="lesson-desc">${lesson.desc}</p>`;
+            card.onclick = () => openLesson(lesson);
+            list.appendChild(card);
+        });
+    }
+
+    function openLesson(lesson) {
+        stopSpeech();
+        document.getElementById('lessons-list').style.display = 'none';
+        document.getElementById('reader-view').style.display = 'block';
+        document.getElementById('current-title').innerText = lesson.title;
+        document.getElementById('lesson-content').innerText = lesson.text;
+        currentText = lesson.text;
+    }
+
+    function goBack() {
+        stopSpeech();
+        document.getElementById('reader-view').style.display = 'none';
+        document.getElementById('lessons-list').style.display = 'block';
+    }
+
+    function speakText() {
+        stopSpeech();
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(currentText);
+            utterance.lang = 'ar-SA'; // اللغة العربية
+            utterance.rate = 0.85;    // سرعة مناسبة لتلاميذ الصف الثالث
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("عذراً، جهازك لا يدعم القراءة الصوتية المباشرة.");
+        }
+    }
+
+    function stopSpeech() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    function toggleFontSize() {
+        currentFontSize = currentFontSize === 24 ? 30 : 24;
+        document.getElementById('lesson-content').style.fontSize = currentFontSize + 'px';
+    }
+
+    renderLessons();
+</script>
+
+</body>
+</html>
